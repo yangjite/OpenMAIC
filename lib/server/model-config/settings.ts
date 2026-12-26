@@ -28,6 +28,8 @@ import {
   type SlotCapability,
   type SlotId,
 } from '@/lib/config/model-slots';
+import { tokenPlanPresetId } from '@/lib/config/preset-ids';
+import { TOKEN_PLAN_PRESETS } from '@/lib/config/token-plan-presets';
 import {
   PROVIDER_PRESETS,
   catalogueModel,
@@ -555,6 +557,29 @@ function withCloneTarget(view: ProviderView): ProviderView {
   return cloneTarget ? { ...view, cloneTarget } : view;
 }
 
+/**
+ * A workspace's providers in listing order: connected token plans by priority
+ * (the preset list, so the plan that leads is listed first), everything else
+ * after them as stored. JSONB keeps no key order of its own, so this is where
+ * the listing order is decided.
+ */
+const TOKEN_PLAN_RANK = new Map(
+  TOKEN_PLAN_PRESETS.map((plan, rank) => [tokenPlanPresetId(plan.id), rank]),
+);
+
+function workspaceProviderEntries<T extends { preset: string }>(
+  providers: Record<string, T>,
+): [string, T][] {
+  return Object.entries(providers)
+    .map(([id, provider], index) => ({ id, provider, index }))
+    .sort(
+      (a, b) =>
+        (TOKEN_PLAN_RANK.get(a.provider.preset) ?? Number.MAX_SAFE_INTEGER) -
+          (TOKEN_PLAN_RANK.get(b.provider.preset) ?? Number.MAX_SAFE_INTEGER) || a.index - b.index,
+    )
+    .map(({ id, provider }) => [id, provider]);
+}
+
 /** The view of the settings for a workspace's stored configuration (or none). */
 export function modelSettingsView(
   stored: StoredWorkspaceConfig | null,
@@ -600,7 +625,7 @@ export function modelSettingsView(
         }),
       }),
     ),
-    ...Object.entries(workspaceProviders).map(([id, provider]) =>
+    ...workspaceProviderEntries(workspaceProviders).map(([id, provider]) =>
       withCloneTarget({
         id,
         preset: provider.preset,

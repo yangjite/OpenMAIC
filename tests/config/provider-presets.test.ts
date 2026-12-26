@@ -220,7 +220,7 @@ it('turns the DeepSeek plan into its own preset beside the personal DeepSeek acc
     webSearch: 'deepseek',
     webFetch: 'deepseek',
   });
-  expect(TOKEN_PLAN_PRESETS.at(-1)?.id).toBe('deepseek');
+  expect(TOKEN_PLAN_PRESETS[0]?.id).toBe('deepseek');
 });
 
 it('seeds the DeepSeek plan models with the registry metadata', () => {
@@ -295,18 +295,18 @@ describe('token plan regions', () => {
 
   it('lists only the plans for international keys on the international side', () => {
     expect(idsIn('international')).toEqual([
+      'deepseek',
       'minimax-intl',
       'xiaomi-intl',
       'kimi-intl',
-      'deepseek',
     ]);
     expect(idsIn('domestic')).toEqual([
+      'deepseek',
       'tokendance',
       'minimax',
       'volcengine-ark',
       'xiaomi',
       'kimi',
-      'deepseek',
     ]);
   });
 

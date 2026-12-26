@@ -159,7 +159,7 @@ describe('Token Plan → connecting applies the plan’s recommended configurati
           'course.content.interactive': 'tokendance:cogevol-interactive-0828',
           agent: 'tokendance:deepseek-v4.1-flash',
           tts: 'tokendance:minimax-speech-2.8-turbo',
-          image: 'tokendance:seedream-5.0-lite',
+          image: 'tokendance:seedream-5.0-flash',
           video: 'tokendance:minimax-h3',
           webSearch: 'tokendance',
         },
@@ -213,7 +213,7 @@ describe('Token Plan → connecting applies the plan’s recommended configurati
     expect(set).not.toHaveProperty('course.content.slide');
     expect(set).toMatchObject({
       'course.content.interactive': 'tokendance:cogevol-interactive-0828',
-      image: 'tokendance:seedream-5.0-lite',
+      image: 'tokendance:seedream-5.0-flash',
     });
     expect(panel.config()?.slots).toMatchObject({
       llm: 'ds:deepseek-v4-pro',
@@ -314,7 +314,7 @@ describe('Token Plan → mainland and international sides', () => {
   it('opens on the international side outside the Simplified Chinese interface', () => {
     i18n.locale = 'en-US';
     mountPanel(null);
-    expect(planNames()).toEqual(['MiniMax', 'Xiaomi MiMo', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['DeepSeek', 'MiniMax', 'Xiaomi MiMo', 'Kimi']);
     expect(byText('settings.providerLinks.international').getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -326,27 +326,27 @@ describe('Token Plan → mainland and international sides', () => {
       document.body
         .querySelector('[aria-label="settings.tokenPlan.apiKey"]')
         ?.getAttribute('placeholder'),
-    ).toBe('sk-cp-...');
+    ).toBe('sk-...');
   });
 
   it('opens on the mainland side in Simplified Chinese and switches sides', () => {
     mountPanel(null);
     expect(planNames()).toEqual([
+      'DeepSeek',
       'TokenDance',
       'MiniMax',
       'Seed',
       'Xiaomi MiMo',
       'Kimi',
-      'DeepSeek',
     ]);
     expect(document.body.textContent).toContain('settings.tokenPlan.regionHintDomestic');
     act(() => byText('settings.providerLinks.international').click());
-    expect(planNames()).toEqual(['MiniMax', 'Xiaomi MiMo', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['DeepSeek', 'MiniMax', 'Xiaomi MiMo', 'Kimi']);
     expect(document.body.textContent).toContain('settings.tokenPlan.regionHintInternational');
     expect(document.body.textContent).not.toContain('settings.tokenPlan.regionHintDomestic');
     expect(
       document.body.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
-    ).toContain('MiniMax');
+    ).toContain('DeepSeek');
   });
 
   it('keeps only the personal account in navigation after the deployment locks every slot', async () => {
@@ -397,7 +397,7 @@ describe('Token Plan → mainland and international sides', () => {
     );
     expect(international).toBeDefined();
     act(() => international!.click());
-    expect(planNames()).toEqual(['MiniMax', 'Xiaomi MiMo', 'Kimi', 'DeepSeek']);
+    expect(planNames()).toEqual(['DeepSeek', 'MiniMax', 'Xiaomi MiMo', 'Kimi']);
   });
 
   it('connects the international Kimi plan as its own provider', async () => {

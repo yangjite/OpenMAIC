@@ -241,8 +241,14 @@ function resolveTarget(
       `${at}: the provider (preset "${preset.id}") does not offer ${capability}`,
     );
   }
-  const effectiveModel =
+  const configuredModel =
     modelId ?? target.defaultModel ?? deploymentDefaultModel(provider.preset, capability);
+  // A retired model id (renamed upstream) still resolves: saved workspace
+  // assignments that pinned the old id follow the preset's alias.
+  const effectiveModel =
+    configuredModel !== undefined
+      ? (target.modelAliases?.[configuredModel] ?? configuredModel)
+      : undefined;
   if (
     selectsUpstreamModel(provider.preset, capability) &&
     !providerOnly &&

@@ -41,6 +41,8 @@ export interface PresetCapabilityTarget {
   baseUrl?: string;
   /** Models offered through this preset, best first (token plans). */
   models?: readonly string[];
+  /** Old model ids still accepted as input and mapped to a listed model (token plans). */
+  modelAliases?: Readonly<Record<string, string>>;
   /** The model a provider-only reference means (token plans); else the registry's default. */
   defaultModel?: string;
 }
@@ -164,6 +166,7 @@ export function tokenPlanToPreset(plan: TokenPlanPreset): ProviderPreset {
       registryId: target.providerId,
       baseUrl: target.baseUrl,
       ...(target.defaultModels ? { models: target.defaultModels } : {}),
+      ...(target.modelAliases ? { modelAliases: target.modelAliases } : {}),
       ...(lead ? { defaultModel: lead } : {}),
     };
     const root = capability === 'chat' ? 'llm' : capability;

@@ -47,6 +47,13 @@ export interface TokenPlanModalityTarget {
    */
   defaultModels?: string[];
   /**
+   * Ids the plan used to list for a model that it has since renamed. Saved
+   * workspace assignments that pinned the old id still resolve to the current
+   * one (e.g. TokenDance's `seedream-5.0-lite` → `seedream-5.0-flash`), so an
+   * existing course's media does not fail with "model does not exist".
+   */
+  modelAliases?: Record<string, string>;
+  /**
    * LLM/TTS: the plan's recommended default model — for LLM the mainline model
    * (defaults to `defaultModels[0]`), for TTS the model the plan enables.
    */
@@ -138,12 +145,12 @@ export const MODALITY_ORDER: TokenPlanModality[] = [
  * covered by the add-provider flow, and listing them under "Token Plan"
  * muddied the "one key, every modality" promise.
  *
+ * - DeepSeek: LLM/TTS/ASR/document OCR/web-search/web-fetch via one platform API key.
  * - TokenDance: LLM/image/video/TTS/web-search through one gateway key.
  * - MiniMax: LLM/image/video/TTS/web-search adapters.
  * - Volcengine Ark Agent Plan: LLM/image/video/TTS/web-search via the plan key.
  * - Xiaomi MiMo Token Plan: LLM/TTS/ASR via the plan key.
  * - Kimi Coding Plan: LLM/web-search/web-fetch via the plan key.
- * - DeepSeek: LLM/TTS/ASR/document OCR/web-search/web-fetch via one platform API key.
  *
  * MiniMax, Xiaomi MiMo and Kimi each have an international plan beside the
  * domestic one, on the international endpoints (MiniMax's domestic endpoints
@@ -151,6 +158,44 @@ export const MODALITY_ORDER: TokenPlanModality[] = [
  * counterpart a plan key reaches; DeepSeek has one global endpoint.
  */
 export const TOKEN_PLAN_PRESETS: TokenPlanPreset[] = [
+  // ── DeepSeek (first = highest priority) ────────────────────────────────
+  // Pay-as-you-go rather than a subscription, but one DeepSeek platform key
+  // covers chat, speech synthesis (/v1/tools/tts), speech recognition
+  // (/v1/tools/asr), document OCR (/v1/tools/ocr), web search
+  // (/v1/tools/search) and web fetch (/v1/tools/fetch) on the same official
+  // endpoint, through the existing `deepseek*` registry adapters. The endpoint
+  // is the one a personal `deepseek` provider uses; the plan still gets its
+  // own `deepseek-token-plan` preset so connecting and disconnecting it never
+  // touches a personal DeepSeek provider (and so a personal key does not count
+  // as a connected plan). The mainline defaults to `deepseek-flash` (vision,
+  // tool calling); every follow-mainline LLM station inherits it. The speech
+  // and OCR tools have no model parameter, so their slots get the provider
+  // itself. Image and video are not declared and stay untouched.
+  // Priority note: placed FIRST in TOKEN_PLAN_PRESETS, so its recommended
+  // slots hold against any other connected plan.
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    websiteUrl: 'https://platform.deepseek.com',
+    consoleKind: 'platform',
+    apiKeyPlaceholder: 'sk-...',
+    icon: '/logos/deepseek.svg',
+    category: 'token_plan',
+    modalities: {
+      llm: {
+        providerId: 'deepseek',
+        baseUrl: 'https://api.deepseek.com/v1',
+        apiFormat: 'openai',
+        defaultModels: ['deepseek-flash', 'deepseek-v4-pro'],
+        defaultModelId: 'deepseek-flash',
+      },
+      tts: { providerId: 'deepseek-tts', baseUrl: 'https://api.deepseek.com/v1' },
+      asr: { providerId: 'deepseek-asr', baseUrl: 'https://api.deepseek.com/v1' },
+      document: { providerId: 'deepseek-ocr', baseUrl: 'https://api.deepseek.com/v1' },
+      webSearch: { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1' },
+      webFetch: { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1' },
+    },
+  },
   // ── Gateway token plan (one key, vendor wire formats) ─────────────────────
   {
     // TokenDance is a model gateway. Chat and image generation are
@@ -161,6 +206,8 @@ export const TOKEN_PLAN_PRESETS: TokenPlanPreset[] = [
     // (/gateway/minimax) for TTS and video, Bocha (/gateway/bocha) for web
     // search. The public catalogue is listed at /gateway/v1/models. Video
     // models are the H3 family, which only speak MiniMax's v2 task API.
+    // Priority note: ranked second, after DeepSeek: yields the slots DeepSeek
+    // also recommends and holds those of the plans below it.
     id: 'tokendance',
     name: 'TokenDance',
     websiteUrl: 'https://tokendance.space',
@@ -200,7 +247,11 @@ export const TOKEN_PLAN_PRESETS: TokenPlanPreset[] = [
       image: {
         providerId: 'seedream',
         baseUrl: 'https://tokendance.space/gateway/ark/v3',
-        defaultModels: ['seedream-5.0-lite', 'seedream-5.0-pro'],
+        // The gateway renamed the lite tier to `seedream-5.0-flash`; `-lite`
+        // now answers 400 "模型不存在". Saved assignments keep resolving through
+        // the alias to the current id.
+        defaultModels: ['seedream-5.0-flash', 'seedream-5.0-pro'],
+        modelAliases: { 'seedream-5.0-lite': 'seedream-5.0-flash' },
       },
       video: {
         providerId: 'minimax-video',
@@ -541,44 +592,6 @@ export const TOKEN_PLAN_PRESETS: TokenPlanPreset[] = [
       },
       webSearch: { providerId: 'kimi', baseUrl: 'https://api.kimi.ai/coding/v1' },
       webFetch: { providerId: 'kimi', baseUrl: 'https://api.kimi.ai/coding/v1' },
-    },
-  },
-  // ── DeepSeek (last = lowest priority) ───────────────────────────────────
-  // Pay-as-you-go rather than a subscription, but one DeepSeek platform key
-  // covers chat, speech synthesis (/v1/tools/tts), speech recognition
-  // (/v1/tools/asr), document OCR (/v1/tools/ocr), web search
-  // (/v1/tools/search) and web fetch (/v1/tools/fetch) on the same official
-  // endpoint, through the existing `deepseek*` registry adapters. The endpoint
-  // is the one a personal `deepseek` provider uses; the plan still gets its
-  // own `deepseek-token-plan` preset so connecting and disconnecting it never
-  // touches a personal DeepSeek provider (and so a personal key does not count
-  // as a connected plan). The mainline defaults to `deepseek-flash` (vision,
-  // tool calling); every follow-mainline LLM station inherits it. The speech
-  // and OCR tools have no model parameter, so their slots get the provider
-  // itself. Image and video are not declared and stay untouched.
-  // Priority note: placed LAST in TOKEN_PLAN_PRESETS, so DeepSeek yields the
-  // slots any other connected plan also recommends.
-  {
-    id: 'deepseek',
-    name: 'DeepSeek',
-    websiteUrl: 'https://platform.deepseek.com',
-    consoleKind: 'platform',
-    apiKeyPlaceholder: 'sk-...',
-    icon: '/logos/deepseek.svg',
-    category: 'token_plan',
-    modalities: {
-      llm: {
-        providerId: 'deepseek',
-        baseUrl: 'https://api.deepseek.com/v1',
-        apiFormat: 'openai',
-        defaultModels: ['deepseek-flash', 'deepseek-v4-pro'],
-        defaultModelId: 'deepseek-flash',
-      },
-      tts: { providerId: 'deepseek-tts', baseUrl: 'https://api.deepseek.com/v1' },
-      asr: { providerId: 'deepseek-asr', baseUrl: 'https://api.deepseek.com/v1' },
-      document: { providerId: 'deepseek-ocr', baseUrl: 'https://api.deepseek.com/v1' },
-      webSearch: { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1' },
-      webFetch: { providerId: 'deepseek', baseUrl: 'https://api.deepseek.com/v1' },
     },
   },
 ];

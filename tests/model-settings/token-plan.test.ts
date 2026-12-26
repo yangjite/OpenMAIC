@@ -82,7 +82,7 @@ describe('token plan recommendation', () => {
       'course.content.slide': 'tokendance:cogevol-slide-0828',
       'course.content.interactive': 'tokendance:cogevol-interactive-0828',
       agent: 'tokendance:deepseek-v4.1-flash',
-      image: 'tokendance:seedream-5.0-lite',
+      image: 'tokendance:seedream-5.0-flash',
       video: 'tokendance:minimax-h3',
       tts: 'tokendance:minimax-speech-2.8-turbo',
       webSearch: 'tokendance',
@@ -125,7 +125,8 @@ describe('token plan recommendation', () => {
   });
 
   it('yields the slots a higher-priority connected plan holds, whatever the connect order', async () => {
-    // TokenDance (first in the list) is connected; MiniMax and Kimi come later.
+    // TokenDance (the first connected plan here, as DeepSeek is not connected)
+    // is connected; MiniMax and Kimi come later.
     const config = await configure(
       addPlan('tokendance'),
       addPlan('minimax'),
@@ -248,7 +249,7 @@ describe('token plan assignments', () => {
         'tokendance:cogevol-base',
       ],
       ['course.content.slide', 'ds:deepseek-v4-pro', 'tokendance:cogevol-slide-0828'],
-      ['image', null, 'tokendance:seedream-5.0-lite'],
+      ['image', null, 'tokendance:seedream-5.0-flash'],
     ]);
 
     const overwrite = tokenPlanAssignments(view, recommendation, 'overwrite');
@@ -698,20 +699,24 @@ describe('DeepSeek token plan', () => {
     expect(server.config()?.slots).toEqual({ image: null, video: null });
   });
 
-  it('yields the slots a higher-priority connected plan recommends', async () => {
+  it('ranks above the other plans: yields nothing and holds its slots from them', async () => {
     const view = viewOf(
       await configure(addPlan('kimi-coding-plan'), addPlan('deepseek-token-plan')),
     );
-    expect([...slotsHeldByHigherPlans(view, 'deepseek-token-plan')]).toEqual(
-      expect.arrayContaining(['llm', 'webSearch', 'webFetch']),
-    );
-    // Kimi does not cover speech or documents: DeepSeek still fills those.
+    expect([...slotsHeldByHigherPlans(view, 'deepseek-token-plan')]).toEqual([]);
     expect(recommendationIn(view, 'deepseek-token-plan')).toEqual({
+      llm: 'deepseek-token-plan:deepseek-flash',
       tts: 'deepseek-token-plan',
       asr: 'deepseek-token-plan',
       document: 'deepseek-token-plan',
+      webSearch: 'deepseek-token-plan',
+      webFetch: 'deepseek-token-plan',
     });
-    expect(slotsHeldByHigherPlans(view, 'kimi-coding-plan').size).toBe(0);
+    // Kimi yields the slots DeepSeek also recommends.
+    expect([...slotsHeldByHigherPlans(view, 'kimi-coding-plan')]).toEqual(
+      expect.arrayContaining(['llm', 'webSearch', 'webFetch']),
+    );
+    expect(recommendationIn(view, 'kimi-coding-plan')).toEqual({});
   });
 });
 

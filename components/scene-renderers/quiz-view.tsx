@@ -24,6 +24,7 @@ import type { QuizQuestion } from '@/lib/types/stage';
 import { SpeechButton } from '@/components/audio/speech-button';
 import { gradeChoiceQuestions, isShortAnswer, type QuestionResult } from '@/lib/quiz/grading';
 import { renderQuizMathText } from '@/lib/quiz/math-text';
+import { QuizStemImage } from './quiz-stem-image';
 import { writeDraftRecovery } from '@/lib/quiz/persistence';
 import {
   createQuizAttemptWriter,
@@ -580,6 +581,14 @@ function QuestionCard({
           </div>
         )}
       </div>
+
+      {question.image && (
+        <QuizStemImage
+          src={question.image}
+          alt={question.imageAlt}
+          className="mt-3 max-h-80 w-auto max-w-full"
+        />
+      )}
 
       {/* Body */}
       {children}

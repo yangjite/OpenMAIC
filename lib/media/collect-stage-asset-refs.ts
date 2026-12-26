@@ -99,6 +99,13 @@ export function collectStageAssetRefs(document: StageAssetDocument | null): Stag
       if (scene.content.type === 'slide') {
         visitSlide(scene.content.canvas, 'scene');
       }
+      if (scene.content.type === 'quiz') {
+        for (const question of scene.content.questions ?? []) {
+          if (!question.image) continue;
+          addValue(imageSrc, question.image);
+          referenced.add(question.image);
+        }
+      }
       for (let index = 0; index < (scene.whiteboards ?? []).length; index += 1) {
         const slide = scene.whiteboards![index];
         visitSlide(slide, 'scene-whiteboard');

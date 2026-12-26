@@ -1166,6 +1166,11 @@ async function generateQuizContent(
     questionTypes: ['single'],
   };
 
+  const imageGenerations = (outline.mediaGenerations ?? []).filter((mg) => mg.type === 'image');
+  const generatedImageIds = new Set(imageGenerations.map((mg) => mg.elementId));
+  const generatedImages = imageGenerations
+    .map((mg) => `- ${mg.elementId}: "${mg.prompt}" (aspect ratio: ${mg.aspectRatio || '16:9'})`)
+    .join('\n');
   const prompts = buildPrompt(PROMPT_IDS.QUIZ_CONTENT, {
     title: outline.title,
     description: outline.description,
@@ -1174,6 +1179,8 @@ async function generateQuizContent(
     difficulty: quizConfig.difficulty,
     questionTypes: quizConfig.questionTypes.join(', '),
     languageDirective: languageDirective || '',
+    hasGeneratedImages: imageGenerations.length > 0,
+    generatedImages,
   });
 
   if (!prompts) {
@@ -1198,9 +1205,21 @@ async function generateQuizContent(
   const questions: QuizQuestion[] = generatedQuestions.map((q) => {
     const isText = q.type === 'short_answer';
     const options = isText ? undefined : normalizeQuizOptions(q.options);
+    const { image: rawImage, imageAlt: rawImageAlt, ...rest } = q as QuizQuestion & {
+      image?: unknown;
+      imageAlt?: unknown;
+    };
+    // Only a generated image this outline declared may be referenced; an
+    // invented id would leave the stem asking for a picture that never exists.
+    const imageId = typeof rawImage === 'string' ? rawImage.trim() : '';
+    const image = generatedImageIds.has(imageId) ? imageId : undefined;
+    const imageAlt =
+      typeof rawImageAlt === 'string' && rawImageAlt.trim() ? rawImageAlt.trim() : undefined;
     return {
-      ...q,
+      ...rest,
       id: q.id || `q_${nanoid(8)}`,
+      ...(image ? { image } : {}),
+      ...(imageAlt ? { imageAlt } : {}),
       options,
       answer: isText
         ? undefined

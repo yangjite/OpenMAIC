@@ -70,7 +70,7 @@ export function rewriteSlideMediaReference(
   return changed;
 }
 
-/** Apply a rewrite to a scene's canvas and whiteboards, in place. */
+/** Apply a rewrite to a scene's canvas, whiteboards and quiz stem images, in place. */
 export function rewriteSceneMediaReference(
   scene: Scene,
   rewrite: GeneratedMediaReferenceRewrite,
@@ -78,6 +78,13 @@ export function rewriteSceneMediaReference(
   let changed = false;
   for (const slide of slidesOfScene(scene)) {
     if (rewriteSlideMediaReference(slide, rewrite)) changed = true;
+  }
+  if (scene.content.type === 'quiz') {
+    for (const question of scene.content.questions ?? []) {
+      if (question.image !== rewrite.placeholderRef) continue;
+      question.image = rewrite.assetId;
+      changed = true;
+    }
   }
   return changed;
 }
@@ -103,6 +110,11 @@ export function sceneMediaPlaceholders(scene: Scene): Set<string> {
       if (ref && isGeneratedMediaPlaceholder(ref)) refs.add(ref);
     }
   }
+  if (scene.content.type === 'quiz') {
+    for (const question of scene.content.questions ?? []) {
+      if (question.image && isGeneratedMediaPlaceholder(question.image)) refs.add(question.image);
+    }
+  }
   return refs;
 }
 
@@ -122,6 +134,11 @@ export function stageMediaPlaceholders(
 
 /** Whether a scene still holds this placeholder in any of its media slots. */
 export function sceneCarriesMediaReference(scene: Scene, placeholderRef: string): boolean {
+  if (
+    scene.content.type === 'quiz' &&
+    (scene.content.questions ?? []).some((question) => question.image === placeholderRef)
+  )
+    return true;
   return slidesOfScene(scene).some((slide) =>
     [...slideMediaReferenceSlots(slide)].some((slot) => slot.read() === placeholderRef),
   );

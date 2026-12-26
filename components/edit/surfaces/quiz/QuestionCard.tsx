@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { QuizStemImage } from '@/components/scene-renderers/quiz-stem-image';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
@@ -140,6 +141,13 @@ export function QuestionCard({ question: q, index, expanded, onToggle }: Props) 
           >
             {t(`edit.quiz.type.${q.type}`)}
           </span>
+          {q.image && (
+            <QuizStemImage
+              src={q.image}
+              alt={q.imageAlt}
+              className="h-7 w-11 shrink-0 rounded-md"
+            />
+          )}
           <span
             className={cn(
               'truncate text-sm',
@@ -185,6 +193,11 @@ export function QuestionCard({ question: q, index, expanded, onToggle }: Props) 
               className={cn('resize-none', FOCUS)}
             />
           </Field>
+
+          {/* Question image (picture question) — read-only preview */}
+          {q.image && (
+            <QuizStemImage src={q.image} alt={q.imageAlt} className="max-h-64 w-full" />
+          )}
 
           {/* Type + points row */}
           <div className="flex gap-3">

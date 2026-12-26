@@ -107,6 +107,14 @@ export function collectCourseIssues(
         source: 'document',
         ...fields,
       });
+    if (scene.content.type === 'quiz') {
+      for (const question of (scene.content as { questions?: unknown[] }).questions ?? []) {
+        if (!question || typeof question !== 'object') continue;
+        const { id, image } = question as { id?: unknown; image?: unknown };
+        if (typeof image !== 'string' || !isGeneratedMediaPlaceholder(image)) continue;
+        add('media-not-generated', { ...(typeof id === 'string' && id ? { elementId: id } : {}) });
+      }
+    }
     if (!actions.length) add('empty-actions');
     issues.push(...collectActionContentIssues(scene.id, actions));
     const canvas = isSlideContent(scene.content) ? scene.content.canvas : undefined;

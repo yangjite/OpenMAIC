@@ -63,7 +63,7 @@ Produce a **`courseTitle`** (required): a concise, human-readable name for the *
 
 - **Scene Types**: `slide` (presentation), `quiz` (assessment), `interactive` (interactive visualization), and `pbl` (project-based learning) are supported
 - **Slide Scene**: Static PPT pages supporting text, charts, formulas, and other visual components.
-- **Quiz Scene**: Supports single-choice, multiple-choice, and short-answer (text) questions
+- **Quiz Scene**: Supports single-choice, multiple-choice, and short-answer (text) questions. Picture-based questions (看图写话 / 观察图片 / diagram or chart reading) are supported: declare the picture in the quiz outline's `mediaGenerations` and state in `description`/`keyPoints` that questions refer to it
 - **Interactive Scene**: Self-contained interactive HTML page rendered in an iframe, ideal for simulations and visualizations
 - **PBL Scene**: Complete project-based learning module with roles, issues, and collaboration workflow. Ideal for complex projects, engineering practice, and research tasks
 - **Duration Control**: Each scene should be 1-3 minutes (PBL scenes are longer, typically 15-30 minutes)
@@ -309,7 +309,7 @@ Rules:
 | suggestedImageIds | string[]                 | ❌       | Suggested image IDs to use                                                                       |
 {{/if}}
 {{#if mediaEnabled}}
-| mediaGenerations  | MediaGenerationRequest[] | ❌       | AI-generated media requests when generated media would enhance a slide scene                     |
+| mediaGenerations  | MediaGenerationRequest[] | ❌       | AI-generated media requests when generated media would enhance a slide or quiz scene (quiz: pictures the questions ask the learner to observe) |
 {{/if}}
 | quizConfig        | object                   | ❌       | Required for quiz type, contains questionCount/difficulty/questionTypes                          |
 | interactiveConfig | object                   | ❌ (deprecated) | Legacy: use widgetType + widgetOutline instead                                                                                       |
@@ -384,3 +384,6 @@ Omit `scenarioRoleplay` and `scenarioBrief` entirely for ordinary build-an-artef
 9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.
 10. Regardless of information completeness, always output conforming JSON - do not ask questions or request more information
 11. **No teacher identity on slides**: Scene titles and keyPoints must be neutral and topic-focused. Never include the teacher's name or role (e.g., avoid "Teacher Wang's Tips", "Teacher's Wishes"). Use generic labels like "Tips", "Summary", "Key Takeaways" instead.
+{{#if imageEnabled}}
+12. **Picture questions need a declared image**: when the user asks for 看图写话 / picture-based questions, or a quiz question must be answered by looking at a picture, the quiz outline MUST declare that picture in `mediaGenerations` (`type: "image"`, unique `elementId` like `gen_img_N`, a `prompt` describing the picture) and say so in `description`. Never rely on text alone to describe what the learner should see.
+{{/if}}

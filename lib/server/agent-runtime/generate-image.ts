@@ -299,7 +299,7 @@ export function buildGenerateImageTool(deps: GenerateImageToolDeps): AgentTool<
     name: GENERATE_IMAGE_TOOL_NAME,
     label: 'Generate image',
     description:
-      'Create a new image from a prompt, store it with the explicitly targeted course media, and return its src plus dimensions. The src is a stored-asset id, not a URL; use it verbatim in a later patch_stage set of an existing media element, or add an image element with patch_stage. The image is only kept once a page references it. This tool never edits a page itself.',
+      'Create a new image from a prompt, store it with the explicitly targeted course media, and return its src plus dimensions. The src is a stored-asset id, not a URL; use it verbatim in a later patch_stage set of an existing media element (`src`), a quiz question\'s `image` field, or add an image element with patch_stage. The image is only kept once a page references it. This tool never edits a page itself.',
     parameters: GenerateImageParams,
     capability: 'image',
     promptBlock: generateImagePromptBlock(),
@@ -434,7 +434,7 @@ export function buildGenerateImageTool(deps: GenerateImageToolDeps): AgentTool<
           content: [
             {
               type: 'text',
-              text: `Generated image: src=${src}, width=${result.width}, height=${result.height}. src is a stored-asset id; use it verbatim with patch_stage set or add an image element.`,
+              text: `Generated image: src=${src}, width=${result.width}, height=${result.height}. src is a stored-asset id; use it verbatim with patch_stage set (a slide image element's src, or a quiz question's \`image\` field) or add an image element.`,
             },
           ],
           details: {

@@ -174,6 +174,17 @@ export function enumerateAssetManifest(
     if (isSlideContent(scene.content)) {
       visitSlide(scene.content.canvas, `scene:${sceneIndex}:canvas`);
     }
+    if (content.type === 'quiz') {
+      const questions = (content as { questions?: unknown }).questions;
+      if (Array.isArray(questions)) {
+        questions.forEach((question, questionIndex) => {
+          if (!question || typeof question !== 'object') return;
+          const image = (question as { image?: unknown }).image;
+          if (typeof image !== 'string' || !image) return;
+          record(image, 'image', `scene:${sceneIndex}:quiz:${questionIndex}`);
+        });
+      }
+    }
     for (let index = 0; index < (scene.whiteboards ?? []).length; index += 1) {
       const slide = scene.whiteboards![index];
       visitSlide(slide, `scene:${sceneIndex}:whiteboard:${index}`);

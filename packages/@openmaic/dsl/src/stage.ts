@@ -208,6 +208,15 @@ export interface QuizQuestion {
   commentPrompt?: string; // Grading guidance for text questions
   hasAnswer?: boolean; // Whether auto-grading is possible
   points?: number; // Points per question (default 1)
+  /**
+   * Optional image shown with the question stem: a generated-image placeholder
+   * (`gen_img_*`), an allocated asset id (`ast_*`), or a concrete URL. Picture
+   * questions (look-and-write, diagram reading) rely on it instead of
+   * describing the picture in the stem text.
+   */
+  image?: string;
+  /** Alternative text for {@link image}. */
+  imageAlt?: string;
 }
 
 /**

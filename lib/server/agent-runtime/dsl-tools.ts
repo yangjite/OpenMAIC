@@ -535,6 +535,8 @@ export function validationError(scene: Scene, previous?: Scene): string | null {
         'commentPrompt',
         'hasAnswer',
         'points',
+        'image',
+        'imageAlt',
       ];
       const unknown = Object.keys(question).filter((key) => !allowed.includes(key));
       if (unknown.length)
@@ -572,7 +574,7 @@ export function validationError(scene: Scene, previous?: Scene): string | null {
       ) {
         return `/content/questions/${index}/answer: expected string array`;
       }
-      for (const field of ['analysis', 'commentPrompt'] as const) {
+      for (const field of ['analysis', 'commentPrompt', 'image', 'imageAlt'] as const) {
         if (question[field] !== undefined && typeof question[field] !== 'string') {
           return `/content/questions/${index}/${field}: expected string`;
         }

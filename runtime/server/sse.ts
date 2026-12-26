@@ -21,17 +21,38 @@ function encodeSse({ frame, cursor }: StreamItem<{ type: string }>): string {
   return `${id}event: ${frame.type}\ndata: ${JSON.stringify(frame)}\n\n`;
 }
 
-/** Resolves once the response takes more, or `signal` aborts. */
-function drained(res: ServerResponse, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) return resolve();
-    const done = () => {
-      res.off('drain', done);
-      signal.removeEventListener('abort', done);
-      resolve();
-    };
-    res.on('drain', done);
-    signal.addEventListener('abort', done);
+/**
+ * Writes one frame. When the response takes it without backpressure this
+ * returns undefined; otherwise it resolves once the write callback has come
+ * (the frame was flushed on), or `signal` aborts.
+ *
+ * The write callback is used instead of the response's `drain` event: on a
+ * corked Node HTTP response whose socket buffers, `drain` has been seen never
+ * to fire although the response's buffer was empty and the socket drained
+ * (`writableNeedDrain` stayed true), which left the stream stuck after the
+ * first few hundred kilobytes. A write callback belongs to its write and
+ * always comes.
+ */
+function writeFrame(
+  res: ServerResponse,
+  data: string,
+  signal: AbortSignal,
+): Promise<void> | undefined {
+  let settled = false;
+  let resolve: (() => void) | undefined;
+  let onAbort: (() => void) | undefined;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    if (onAbort) signal.removeEventListener('abort', onAbort);
+    resolve?.();
+  };
+  const accepted = res.write(data, () => settle());
+  if (accepted || settled || signal.aborted) return undefined;
+  return new Promise<void>((done) => {
+    resolve = done;
+    onAbort = settle;
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 
@@ -57,14 +78,15 @@ export async function sendSse(
   // The client learns the stream is open before its first frame.
   res.flushHeaders();
   const ping = () => {
-    if (!res.writableNeedDrain) res.write(': ping\n\n');
+    if (!res.writableEnded && !res.destroyed) res.write(': ping\n\n');
   };
   const heartbeat = setInterval(ping, heartbeatIntervalMs);
   let afterBacklog: ReturnType<typeof setTimeout> | undefined;
   try {
     for await (const item of frames) {
       if (signal.aborted) break;
-      if (!res.write(encodeSse(item))) await drained(res, signal);
+      const waiting = writeFrame(res, encodeSse(item), signal);
+      if (waiting) await waiting;
       if (item.frame.type === 'caught_up') afterBacklog = setTimeout(ping, AFTER_BACKLOG_MS);
     }
     res.end();

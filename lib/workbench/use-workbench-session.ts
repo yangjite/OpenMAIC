@@ -46,6 +46,7 @@ import type { Scene, Stage } from '@/lib/types/stage';
 import {
   appendCompactedReplayEvent,
   compactReplayEvents,
+  settleSessionStatus,
   useWorkbenchStore,
   type WorkbenchEvent,
 } from '@/lib/workbench/session-store';
@@ -170,27 +171,42 @@ export function useWorkbenchStream(
     // (a queued session can sit there a while), and a `?session=` deep link
     // arrives without the session's own stage: the snapshot covers both. Read
     // beside the log, not before it: what the log says wins over it.
-    workbenchSessions
-      .getSnapshot(sessionId)
-      .then(({ prompt, title, status, courseId, existingCourse }) => {
-        // A switch away invalidates this attachment even if the user later
-        // returns to the same id before its old request settles.
-        if (!isCurrent()) return;
-        useWorkbenchStore.getState().setSessionBootstrap({
-          prompt,
-          // The snapshot is only the cold-start title source. Once the owner
-          // list, or a local decision has seeded this attachment, a read that
-          // overtook an uncommitted rename must not replace it.
-          ...(expectedTitleRevision === 0 ? { title, expectedTitleRevision } : {}),
-          status,
-          stageId: courseId,
-          existingCourse,
-        });
-      })
-      .catch(() => {});
-    // Read the resume point imperatively: subscribing to `lastEventId` would
-    // re-run this effect on every event and reconnect in a loop.
-    const from = useWorkbenchStore.getState().lastEventId;
+    const refreshSnapshot = () => {
+      workbenchSessions
+        .getSnapshot(sessionId)
+        .then(({ prompt, title, status, courseId, existingCourse }) => {
+          // A switch away invalidates this attachment even if the user later
+          // returns to the same id before its old request settles.
+          if (!isCurrent()) return;
+          const before = useWorkbenchStore.getState();
+          before.setSessionBootstrap({
+            prompt,
+            // The snapshot is only the cold-start title source. Once the owner
+            // list, or a local decision has seeded this attachment, a read that
+            // overtook an uncommitted rename must not replace it.
+            ...(expectedTitleRevision === 0 ? { title, expectedTitleRevision } : {}),
+            status,
+            stageId: courseId,
+            existingCourse,
+          });
+          // `setSessionBootstrap` only seeds `status` on a cold store. After a
+          // locked phone / frozen tab the fold can stay on a stale live status
+          // (e.g. "running") while the snapshot already says it finished, so
+          // reconcile the status from the snapshot here too.
+          if (before.lastEventId > 0 && before.status !== status) {
+            const terminal =
+              status === 'succeeded' || status === 'failed' || status === 'cancelled';
+            const staleLive =
+              before.status === 'running' ||
+              before.status === 'queued' ||
+              before.status === 'connecting' ||
+              before.status === 'idle';
+            if (terminal || staleLive) settleSessionStatus(sessionId, status);
+          }
+        })
+        .catch(() => {});
+    };
+    refreshSnapshot();
     let connected = false;
     let caughtUp = false;
     const backlog: WorkbenchEvent[] = [];
@@ -329,29 +345,93 @@ export function useWorkbenchStream(
       connected = false;
       setAttached(false);
     };
-    const stop = followSessionEvents(sessionId, from, WORKBENCH_EVENT_TYPES, {
-      onOpen: () => {
-        if (!isCurrent()) return;
-        armReplayWatchdog();
-      },
-      onEvent,
-      onCaughtUp,
-      onDropped: () => {
-        if (isCurrent()) onLost();
-      },
-      onRefused: (_code, final) => {
-        if (!isCurrent()) return;
-        onLost();
-        if (final) {
-          leave.current?.(sessionId);
-          return;
-        }
-        // Not a stream that never gets through: the server answered, and a
-        // later try replays the log. Ending the wait here would let that in as
-        // live frames.
-        window.clearTimeout(replayBackstop);
-      },
-    });
+
+    // The stream is attachable more than once: after a foreground gap or a
+    // silently dead connection, stop the old follower and resume from the
+    // store's `lastEventId`, which is the last event the fold actually applied.
+    let lastSign = Date.now();
+    let stopFollow = () => {};
+    const attachStream = () => {
+      stopFollow();
+      const resumeFrom = useWorkbenchStore.getState().lastEventId;
+      stopFollow = followSessionEvents(sessionId, resumeFrom, WORKBENCH_EVENT_TYPES, {
+        onOpen: () => {
+          if (!isCurrent()) return;
+          lastSign = Date.now();
+          armReplayWatchdog();
+        },
+        onEvent: (event, phase) => {
+          lastSign = Date.now();
+          onEvent(event, phase);
+        },
+        onCaughtUp: () => {
+          lastSign = Date.now();
+          onCaughtUp();
+        },
+        onDropped: () => {
+          if (isCurrent()) onLost();
+        },
+        onRefused: (_code, final) => {
+          if (!isCurrent()) return;
+          onLost();
+          if (final) {
+            leave.current?.(sessionId);
+            return;
+          }
+          // Not a stream that never gets through: the server answered, and a
+          // later try replays the log. Ending the wait here would let that in as
+          // live frames.
+          window.clearTimeout(replayBackstop);
+        },
+      });
+    };
+    attachStream();
+
+    /**
+     * 回到前台 / 网络恢复时重新对齐状态与事件：
+     *  - 手机的锁屏或浏览器的后台冻结会让 SSE 静默停摆（既不报错也不重连），
+     *    页面就停在最后收到的画面（比如「进行中」而实际已结束）；
+     *  - 重新拉一次会话快照修正状态，并从 `lastEventId` 重新接上事件流，
+     *    把断线期间漏掉的事件（对话内容、结束事件等）补回来。
+     */
+    let lastResync = 0;
+    const resync = () => {
+      if (!isCurrent()) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastResync < 800) return;
+      lastResync = now;
+      refreshSnapshot();
+      // If the first replay has not finished, settle what we have and let the
+      // new stream resend the rest from the applied cursor — never from a stale
+      // backlog that could be applied twice.
+      if (!caughtUp) finishReplay();
+      attachStream();
+    };
+    const onForeground = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      resync();
+    };
+    document.addEventListener('visibilitychange', onForeground);
+    window.addEventListener('pageshow', onForeground);
+    window.addEventListener('online', onForeground);
+
+    // A connection can also die while the page stays visible (half-open TCP,
+    // Runtime restart). While the run is live, reattach if no sign of life
+    // arrived for a while; reconnecting is cheap and replays only the gap.
+    const STREAM_STALL_MS = 35_000;
+    const stallTimer = window.setInterval(() => {
+      if (!isCurrent()) return;
+      if (document.visibilityState !== 'visible') return;
+      const status = useWorkbenchStore.getState().status;
+      const live = status === 'running' || status === 'queued' || status === 'connecting';
+      if (!live) return;
+      if (Date.now() - lastSign < STREAM_STALL_MS) return;
+      lastSign = Date.now();
+      refreshSnapshot();
+      if (!caughtUp) finishReplay();
+      attachStream();
+    }, 10_000);
 
     return () => {
       active = false;
@@ -361,7 +441,11 @@ export function useWorkbenchStream(
       backlog.length = 0;
       window.clearTimeout(replayWatchdog);
       window.clearTimeout(replayBackstop);
-      stop();
+      window.clearInterval(stallTimer);
+      document.removeEventListener('visibilitychange', onForeground);
+      window.removeEventListener('pageshow', onForeground);
+      window.removeEventListener('online', onForeground);
+      stopFollow();
       useCourseTimeline.getState().endAgentRun(Date.now());
       if (useWorkbenchStore.getState().sessionId === sessionId) setAttached(false);
     };

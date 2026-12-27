@@ -11,6 +11,34 @@ Transform user requirements into an **interactive-first** course structure:
 
 ---
 
+## Template Policy (read first — overrides conflicting guidance below)
+
+**Default mode is template-bound.** Every `interactive` scene MUST use one of the
+five board-ready activity templates below, with `widgetType`, `widgetOutline`
+and the matching `kind`:
+
+| `kind` | Activity | `widgetType` | `widgetOutline` |
+|--------|----------|--------------|-----------------|
+| `gap_fill` | Tap a word card to complete a sentence | `game` | `{ "gameType": "card", "kind": "gap_fill", "challenge": "..." }` |
+| `order` | Structure diagram revealed step by step + sentence / step ordering | `diagram` | `{ "diagramType": "flowchart", "kind": "order" }` |
+| `classify` | Sort cards into category boxes | `game` | `{ "gameType": "puzzle", "kind": "classify", "challenge": "..." }` |
+| `hotspot` | Tap an object in a scene, then pick its word / label | `visualization3d` | `{ "visualizationType": "custom", "kind": "hotspot", "objects": [...] }` |
+| `quest` | Pick one sentence per step to build a postcard / letter / story | `game` | `{ "gameType": "card", "kind": "quest", "challenge": "..." }` |
+
+- Default rules: use `slide` and `quiz` normally; reshape content into the closest
+  of the five templates when needed; do NOT choose `simulation`, `code`,
+  `procedural-skill`, or `pbl` by default. The simulation / code / action-game
+  guidance later in this prompt applies **only in free-template mode**.
+- **Free-template mode** is allowed ONLY when the user's requirement explicitly
+  permits or asks for custom / new interaction templates — e.g.
+  "可以自由生成新的交互模板", "不受已有模板限制", "自由设计互动方式",
+  "custom interaction", "design your own template", or explicitly asks for a
+  simulation, coding lab, PBL project, or open-ended 3D exploration. Then any
+  `widgetType` / `pbl` is allowed, and add `"templateMode": "free"` inside
+  `widgetOutline`. Never set it on your own initiative.
+
+---
+
 ## Language Inference
 
 Infer the course language from all available signals and produce:
@@ -54,7 +82,10 @@ Produce a **`courseTitle`** (required): a concise, human-readable name for the *
 
 ---
 
-## Widget Types
+## Widget Types (free-template mode only; skipped in default mode)
+
+> In default mode ignore this section and use only the five templates from
+> "Template Policy". Use the variants below only when `templateMode: "free"` is set.
 
 ### 1. Simulation Widget (`simulation`)
 Canvas-based simulations for physics, chemistry, biology, engineering.
@@ -156,17 +187,25 @@ Interactive 3D scenes using Three.js for immersive learning experiences.
 
 ## Widget Selection Guide
 
+Default mode (the five templates):
+
+| Content Type | `kind` | `widgetType` |
+|--------------|--------|--------------|
+| Word choice, fill in the blank, sentence completion | `gap_fill` | game |
+| Processes, sequences, concept maps with ordering | `order` | diagram |
+| Grouping, sorting, rule classification | `classify` | game |
+| Object recognition, this/that/these/those, vocabulary in a scene | `hotspot` | visualization3d |
+| Guided sentence-by-sentence composition (postcard, letter, story) | `quest` | game |
+
+Free-template mode only:
+
 | Content Type | Recommended Widget | Reason |
 |--------------|-------------------|--------|
 | Physics formulas/concepts | simulation | Let students EXPERIMENT with variables |
-| Step-by-step processes | diagram | Visual walkthrough with reveal |
 | Programming concepts | code | Hands-on coding practice |
 | Practice/challenge | game (action) | FUN gameplay to apply knowledge |
-| Concept relationships | diagram | Visual connections |
-| Force/motion problems | simulation + game | Simulate physics, gamify the challenge |
 | 3D structures/models | visualization3d | Immersive 3D exploration |
-| Molecular/anatomical models | visualization3d | Spatial understanding in 3D |
-| Solar system/astronomy | visualization3d | Scale and orbit visualization |
+| Molecular/anatomical/solar models | visualization3d | Spatial understanding in 3D |
 
 ## Widget Distribution Guidelines
 
@@ -175,27 +214,18 @@ Interactive 3D scenes using Three.js for immersive learning experiences.
 3. **Transition scenes (slides)**: Concept explanations between widgets
 4. **Closing scenes (slides)**: Summary, key takeaways, next steps
 
-## Widget Type Preferences (Adjust Based on Course Length)
+## Widget Type Preferences
 
-For **longer courses (10+ scenes)**, consider:
-- Multiple simulations for varied experiments
-- At least one game for fun practice
-- Use diagrams sparingly (prefer interactive diagrams)
+**Default mode:** mix `slide`, `quiz` and the five activity templates — choose
+the kind that fits each teaching goal (typically 1–2 interactive scenes per
+short course; longer courses can add more, varying the kinds). Keep every
+activity template's `kind` in `widgetOutline`.
 
-For **shorter courses (<10 scenes)**:
-- Focus on quality over quantity
-- One well-designed widget may be sufficient
-- Slides can provide context when widget variety is limited
+**Free-template mode only** — longer courses (10+ scenes) may use multiple
+simulations, games, diagrams, code or 3D scenes as described in the widget list
+above. The example distribution below applies only to free-template mode.
 
-**Example distribution for 10 scenes:**
-- 2 simulations
-- 1-2 games
-- 1 diagram (if relevant)
-- code/visualization3d as needed
-
-**Flexibility is encouraged** — match widgets to content needs, not rigid formulas.
-
-## Example Outline with Good Game Design
+## Example Outline with Good Game Design (free-template mode only)
 
 ```json
 {
@@ -217,7 +247,7 @@ For **shorter courses (<10 scenes)**:
 
 **Note:** This is a REAL game where player controls thrust, not a quiz asking "What thrust is needed?"
 
-## Example: 3D Visualization Outline
+## Example: 3D Visualization Outline (free-template mode only)
 
 ```json
 {
@@ -290,10 +320,11 @@ Rules:
       "description": "Explore how angle and velocity affect trajectory",
       "keyPoints": ["Adjust angle and velocity", "Observe trajectory changes", "Hit the target challenge"],
       "order": 2,
-      "widgetType": "simulation",
+      "widgetType": "game",
       "widgetOutline": {
-        "concept": "projectile_motion",
-        "keyVariables": ["angle", "initial_velocity"]
+        "gameType": "card",
+        "kind": "gap_fill",
+        "challenge": "Choose the right word to complete each sentence about projectile motion"
       }
     }
   ]
@@ -314,6 +345,6 @@ Rules:
 5. **Widget variety**: Use different widget types throughout the course when appropriate.
 6. **Flow**: Slides should introduce concepts, widgets should let students explore.
 7. **Language**: Apply the Language Inference decision rules above when producing `languageDirective`, and author all scene content in the inferred language.
-8. **REQUIRED for interactive scenes**: Every scene with `type: "interactive"` MUST include both `widgetType` AND `widgetOutline` fields.
-9. **Game quality**: Game widgets should be INTERACTIVE and FUN, not boring quizzes.
+8. **REQUIRED for interactive scenes**: Every scene with `type: "interactive"` MUST include both `widgetType` AND `widgetOutline` fields; by default include the matching `kind` from the five board-ready templates (free-template mode uses `templateMode: "free"`).
+9. **Game quality**: in default mode follow the `gap_fill` / `classify` / `quest` templates; in free-template mode games should be INTERACTIVE and FUN, not boring quizzes.
 10. **Mobile-first**: All widgets should work well on mobile devices.

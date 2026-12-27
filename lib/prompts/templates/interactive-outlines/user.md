@@ -39,10 +39,17 @@ Infer the course language directive by applying the decision rules from the syst
 
 ## Distribution Target
 
-- **70% interactive scenes** (widgets: simulation, diagram, code, game)
-- **30% slide scenes** (introductions, summaries, transitions)
+- **Default mode (template-bound):** balance slides and interactive activity
+  templates; use only the five board-ready kinds (`gap_fill`, `order`,
+  `classify`, `hotspot`, `quest`) for interactive scenes, each with its
+  `widgetType` and `widgetOutline.kind`.
+- **Free-template mode** (only when the user requirement explicitly allows or
+  asks for custom / new templates, e.g. "可以自由生成新的交互模板" /
+  "不受已有模板限制" / explicitly requests simulation, code lab, PBL, or open 3D
+  exploration): 70% interactive widgets / 30% slides, with `templateMode: "free"`
+  in `widgetOutline`. The widget-type constraints below apply only in this mode.
 
-## Widget Type Constraints (MANDATORY)
+## Widget Constraints (free-template mode only)
 
 | Widget Type | Constraint |
 |------------|-----------|
@@ -53,14 +60,24 @@ Infer the course language directive by applying the decision rules from the syst
 ## CRITICAL: Required Fields for Interactive Scenes
 
 Every interactive scene MUST include:
-- `widgetType`: One of "simulation", "diagram", "code", or "game"
-- `widgetOutline`: Object with widget-specific configuration
+- `widgetType`: default `game`, `diagram`, or `visualization3d` (see Template Policy); free mode may use any widget type
+- `widgetOutline`: Object with widget-specific configuration; default mode includes `kind`
 
 Interactive scenes without these fields are INVALID.
 
 ## Widget Selection Guide
 
-Choose widgets based on the content:
+Default mode:
+
+| Content Type | `kind` | `widgetType` |
+|--------------|--------|--------------|
+| Word choice, fill in the blank, sentence completion | `gap_fill` | game |
+| Processes, sequences, concept maps with ordering | `order` | diagram |
+| Grouping, sorting, rule classification | `classify` | game |
+| Object recognition, this/that/these/those, vocabulary in a scene | `hotspot` | visualization3d |
+| Guided sentence-by-sentence composition | `quest` | game |
+
+Free-template mode only:
 
 | Content Type | Recommended Widget |
 |--------------|-------------------|
@@ -69,7 +86,7 @@ Choose widgets based on the content:
 | Programming, algorithms | code |
 | Practice, challenge, application | game (action preferred) |
 
-## Widget Design Principles (IMPORTANT)
+## Widget Design Principles (free-template mode only; skipped in default mode)
 
 ### Simulation Widget
 - Mobile-friendly: Controls MUST NOT overlap canvas
@@ -90,7 +107,7 @@ Choose widgets based on the content:
 - Example BAD game: "Click the correct answer"
 - `gameType` should be "action", "puzzle", or "strategy", NOT just "quiz"
 
-### Example: Good vs Bad Game Outline
+### Example: Good vs Bad Game Outline (free-template mode only)
 
 ❌ **BAD (boring quiz):**
 ```json

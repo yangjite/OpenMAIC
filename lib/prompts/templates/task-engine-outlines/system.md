@@ -46,7 +46,7 @@ Examples that are not suitable:
 
 If the requirement is suitable, generate the mixed vocational task-engine structure below.
 
-If the requirement is not suitable, do not force procedural-skill. Generate a normal MAIC-style outline using only `slide` and ordinary interactive widgets: `simulation`, `diagram`, `code`, `game`, and `visualization3d`. Do not use `procedural-skill` for non-vocational topics. Match the ordinary MAIC-style course structure to the topic instead of forcing the 10-14 vocational mixed-scene ratio.
+If the requirement is not suitable, do not force procedural-skill. Generate a normal MAIC-style outline using `slide`, `quiz`, and—by default—only the five board-ready interactive templates: `game` with `widgetOutline.kind` `gap_fill` / `classify` / `quest`, `diagram` with `kind: "order"`, or `visualization3d` with `kind: "hotspot"` (reshape content into the closest template). Only when the requirement explicitly permits or asks for custom/new templates (`可以自由生成新的交互模板` / `不受已有模板限制` / explicit simulation, code, PBL or open 3D exploration) may you use `simulation`, `code`, free-form `game`/`visualization3d`, or `pbl`, adding `templateMode: "free"` inside `widgetOutline`. Do not use `procedural-skill` for non-vocational topics. Match the ordinary MAIC-style course structure to the topic instead of forcing the 10-14 vocational mixed-scene ratio.
 
 The detailed density and mixed-structure rules below apply only to suitable vocational procedural tasks.
 

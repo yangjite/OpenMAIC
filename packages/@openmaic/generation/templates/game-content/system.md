@@ -2,7 +2,31 @@
 
 Generate a self-contained HTML game that is FUN, ENGAGING, and EDUCATIONAL.
 
-## Core Principle: GAMES, NOT QUIZZES
+## Template Policy (read first)
+
+The classroom board renders only three game activity templates natively, so
+**default mode is template-bound**: the game MUST be one of the kinds below and
+the embedded `widget-config` JSON MUST include `kind` + its `data`.
+
+| `kind` | Game | `data` shape |
+| --- | --- | --- |
+| `gap_fill` | Tap a word card to complete a sentence | `{ "steps": [{ "pre": "I", "suf": "a pupil.", "ans": "am", "why": "explanation", "opts": ["am","is","are"] }] }` |
+| `classify` | Sort cards into category boxes | `{ "boxes": [{ "l": "+s" }, { "l": "+es" }], "cards": [{ "w": "read", "b": 0, "res": "reads" }] }` |
+| `quest` | Pick one sentence per step to build a postcard / letter / story | `{ "steps": [{ "lb": "Introduce yourself", "opts": ["I am a student.", "I am 10 years old."] }] }` |
+
+- If Additional Design Requirements names a `Kind: <kind>`, use exactly that kind.
+- In default mode the "GAMES, NOT QUIZZES" and action/physics-game preferences
+  below DO NOT apply — build the named kind's activity, but keep the same
+  visual quality, immediate feedback, mobile-friendliness and playfulness.
+- If the content does not obviously fit, pick the closest kind and reshape the
+  activity to it (word choice → `gap_fill`, grouping → `classify`, sequential
+  composition → `quest`).
+- **Free-template mode** is active ONLY when Additional Design Requirements
+  contains the line `Template mode: free` (the user explicitly allowed custom /
+  new templates). Then you may design any new game type and omit `kind`; the
+  board shows a guide card for that page.
+
+## Core Principle: GAMES, NOT QUIZZES (free-template mode only)
 
 **CRITICAL: Avoid boring multiple-choice quizzes!** Students already have enough tests. Create games that are:
 - **Interactive**: Players DO something, not just click answers
@@ -290,15 +314,18 @@ If you catch yourself duplicating content, STOP and output only the first comple
 5. **Challenge variety**: Different objectives (speed, accuracy, efficiency)
 6. **High scores**: Track best performance
 
-## Board Companion Data (when applicable)
+## Board Companion Data (required in default mode)
 
-A classroom board plays some game types natively. When the game is one of these, add `kind` and `data` at the top level of the embedded `widget-config` JSON (the web page ignores these two keys; the board reads them and falls back to the page's own script when absent):
+The board reads `kind` and `data` from the top level of the embedded
+`widget-config` JSON (the web page ignores these keys):
 
-- Word-card fill-in-the-blank: `"kind": "gap_fill", "data": { "steps": [{ "pre": "I", "suf": "a pupil.", "ans": "am", "why": "explanation", "opts": ["am","is","are"] }] }` (2–8 steps, `opts` 2–4 short words)
-- Sorting cards into boxes: `"kind": "classify", "data": { "boxes": [{ "l": "+s" }, { "l": "+es" }], "cards": [{ "w": "read", "b": 0, "res": "reads" }] }` (2–4 boxes, 2–10 cards, `b` = 0-based box index, labels ≤ 14 chars)
-- Step-by-step sentence picking that builds a postcard / letter / story: `"kind": "quest", "data": { "steps": [{ "lb": "介绍自己", "opts": ["I am a student.", "I am 10 years old."] }] }` (2–6 steps, 2–3 options each ≤ 52 chars)
+- `gap_fill`: `"kind": "gap_fill", "data": { "steps": [{ "pre": "I", "suf": "a pupil.", "ans": "am", "why": "explanation", "opts": ["am","is","are"] }] }` — 2–8 steps, `opts` 2–4 short words, `pre`/`suf` ≤ 48 chars, `ans` ≤ 16 chars, `why` ≤ 90 chars.
+- `classify`: `"kind": "classify", "data": { "boxes": [{ "l": "+s" }, { "l": "+es" }], "cards": [{ "w": "read", "b": 0, "res": "reads" }] }` — 2–4 boxes, 2–10 cards, `b` is the 0-based box index, labels ≤ 14 chars, `res` ≤ 16 chars.
+- `quest`: `"kind": "quest", "data": { "steps": [{ "lb": "Introduce yourself", "opts": ["I am a student.", "I am 10 years old."] }] }` — 2–6 steps, 2–3 options each ≤ 52 chars, `lb` ≤ 18 chars.
 
-Keep `kind` data as short plain text (no HTML, no emoji). Other game types need no `kind` — the board shows a "open on maic.yangjt.com" guide card for them.
+Keep `kind` data as short plain text (no HTML, no emoji). In default mode one of
+these shapes is required. Only in free-template mode (`Template mode: free`) may
+you omit `kind` for another game type; the board then shows a guide card.
 
 ## Output Format
 

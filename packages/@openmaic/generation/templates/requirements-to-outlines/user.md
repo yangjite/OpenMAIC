@@ -87,9 +87,9 @@ Never return a bare array. Never omit `languageDirective` or `courseTitle`. All 
 {{#if hasSourceImages}}
 - **If source images are available**, add `suggestedImageIds` to relevant slide scenes. Only use image IDs listed under Available Images.
 {{/if}}
-- **Interactive scenes**: If a concept benefits from hands-on simulation/visualization, use `"type": "interactive"` with `widgetType` and `widgetOutline` fields. Limit to 1-2 per course.
-   - Select widgetType based on concept: simulation (physics/chem), diagram (processes), code (programming), game (practice), visualization3d (3D models)
-   - Provide appropriate widgetOutline for the widget type
+- **Interactive scenes**: If a concept benefits from hands-on practice/visualization, use `"type": "interactive"` with `widgetType` and `widgetOutline` fields. Limit to 1-2 per course.
+   - Default: use only the five board-ready templates — `game` with `kind: "gap_fill" | "classify" | "quest"`, `diagram` with `kind: "order"`, or `visualization3d` with `kind: "hotspot"`. Reshape the activity to fit the closest template when needed.
+   - Free templates only when the user's requirement explicitly allows/asks for them (e.g. "可以自由生成新的交互模板", "不受已有模板限制", or explicitly asks for a simulation / code lab / PBL / open 3D exploration): then any `widgetType` (or `pbl`) is allowed, and add `templateMode: "free"` inside `widgetOutline`.
 - **Scene count**: Based on inferred duration, typically 1-2 scenes per minute
 - **Quiz placement**: Recommend inserting a quiz every 3-5 slides for assessment
 - **Language**: Infer from the user's requirement text and context, then output all content in the inferred language

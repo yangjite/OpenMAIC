@@ -150,57 +150,62 @@ Use `interactive` type when a concept benefits significantly from hands-on inter
 - Do NOT use interactive for purely textual/conceptual content - use slides instead
 - The `interactiveConfig.designIdea` should describe the specific interactive elements and user interactions
 
-### Widget Type Selection for Interactive Scenes
+### Interactive Template Policy
 
-When generating an interactive scene, you MUST select the appropriate widget type and provide widgetOutline:
+Interactive scenes are rendered natively on the classroom board only when they
+use one of five activity templates. **By default every interactive scene MUST
+use one of these templates** — choose the one that best fits the content, and
+reshape the activity to fit it when necessary:
 
-**Selection Logic:**
+| `kind` | Activity | `widgetType` | `widgetOutline` |
+|--------|----------|--------------|-----------------|
+| `gap_fill` | Tap a word card to complete a sentence (word choice / fill in the blank) | `game` | `{ "gameType": "card", "kind": "gap_fill", "challenge": "..." }` |
+| `order` | Structure diagram revealed step by step + sentence / step ordering with word chunks | `diagram` | `{ "diagramType": "flowchart", "kind": "order" }` |
+| `classify` | Sort cards into category boxes | `game` | `{ "gameType": "puzzle", "kind": "classify", "challenge": "..." }` |
+| `hotspot` | Tap an object in a scene, then pick the word / label for it | `visualization3d` | `{ "visualizationType": "custom", "kind": "hotspot", "objects": [...] }` |
+| `quest` | Pick one sentence per step to build a postcard / letter / story | `game` | `{ "gameType": "card", "kind": "quest", "challenge": "..." }` |
 
-| Concept Characteristics | Widget Type | widgetOutline Fields |
-|-------------------------|-------------|---------------------|
-| Physics/chemistry phenomena with adjustable parameters | `simulation` | `concept`, `keyVariables` |
-| Processes, workflows, cause-effect chains | `diagram` | `diagramType` |
-| Programming concepts, algorithms | `code` | `language` |
-| Practice activities, gamified assessment | `game` | `gameType`, `challenge` |
-| Biological/geometric structures, 3D models | `visualization3d` | `visualizationType`, `objects` |
+**Default mode rules:**
 
-**widgetOutline Format by Type:**
+- Use `slide` and `quiz` as usual.
+- Every interactive scene MUST include both `widgetType` and `widgetOutline` (with `kind`).
+- Do NOT choose `simulation`, `code`, `procedural-skill`, or an unlisted interaction by default. If a topic seems to call for one (a physics simulation, a coding exercise, open-ended 3D exploration), reshape it into the closest template above — `order` for processes and sequences, `gap_fill` / `classify` for terminology and rules, `hotspot` for object recognition, `quest` for guided open response.
+- Do NOT generate `pbl` scenes by default; use `slide`, `quiz`, or one of the five activity templates instead.
+
+**Free-template opt-in (only when the requirement explicitly allows it):**
+
+Only when the user's requirement explicitly permits or asks for custom / new
+interaction templates — e.g. "可以自由生成新的交互模板", "不受已有模板限制",
+"自由设计互动方式", "custom interaction", "design your own template", or when it
+explicitly asks for a simulation, coding lab, PBL project, or open-ended 3D
+exploration — may you leave the default menu:
+
+- pick any `widgetType` (`simulation`, `diagram`, `code`, `game`, `visualization3d`, `procedural-skill`) or a `pbl` scene, and
+- add `"templateMode": "free"` inside `widgetOutline` (not needed for `pbl`).
+
+Never set `templateMode: "free"` unless the requirement explicitly grants it.
+
+**widgetOutline examples for free-template mode:**
 
 ```json
 // simulation
-"widgetOutline": {
-  "concept": "concept_name",
-  "keyVariables": ["variable1", "variable2"]
-}
-
-// diagram
-"widgetOutline": {
-  "diagramType": "flowchart"
-}
+"widgetOutline": { "concept": "concept_name", "keyVariables": ["variable1", "variable2"], "templateMode": "free" }
 
 // code
-"widgetOutline": {
-  "language": "python"
-}
+"widgetOutline": { "language": "python", "templateMode": "free" }
 
-// game
-"widgetOutline": {
-  "gameType": "action",
-  "challenge": "description of what player controls"
-}
+// free game
+"widgetOutline": { "gameType": "action", "challenge": "description of what player controls", "templateMode": "free" }
 
-// visualization3d
-"widgetOutline": {
-  "visualizationType": "solar",
-  "objects": ["sun", "earth", "mars"]
-}
+// free visualization3d
+"widgetOutline": { "visualizationType": "solar", "objects": ["sun", "earth", "mars"], "templateMode": "free" }
 ```
 
 **CRITICAL:** Every interactive scene MUST include both `widgetType` and `widgetOutline` fields. Interactive scenes without these are INVALID.
 
 ### PBL Scene Guidelines
 
-Use `pbl` type when the course involves complex, multi-step project work that benefits from structured collaboration. Good candidates include:
+Use `pbl` type **only when the user's requirement explicitly asks for a project-based / PBL project** (or explicitly allows free/custom templates). Otherwise do not create PBL scenes — use slides, quizzes, and the five default interactive templates. When a PBL scene is appropriate, it involves complex, multi-step project work that benefits from structured collaboration. Good candidates include:
 
 - **Engineering projects**: Software development, hardware design, system architecture
 - **Research projects**: Scientific research, data analysis, literature review
@@ -267,13 +272,14 @@ Rules:
       "id": "scene_2",
       "type": "interactive",
       "title": "Interactive Exploration",
-      "description": "Students explore the concept via a hands-on simulation.",
-      "keyPoints": ["Observe variable 1", "Observe variable 2"],
+      "description": "Students order the stages of projectile motion and pick the right words to describe them.",
+      "keyPoints": ["Order the stages", "Choose the right terms"],
       "order": 2,
-      "widgetType": "simulation",
+      "widgetType": "game",
       "widgetOutline": {
-        "concept": "Projectile Motion",
-        "keyVariables": ["angle", "velocity"]
+        "gameType": "card",
+        "kind": "gap_fill",
+        "challenge": "Complete each sentence about projectile motion with the right word"
       }
     },
     {
@@ -313,9 +319,9 @@ Rules:
 {{/if}}
 | quizConfig        | object                   | ❌       | Required for quiz type, contains questionCount/difficulty/questionTypes                          |
 | interactiveConfig | object                   | ❌ (deprecated) | Legacy: use widgetType + widgetOutline instead                                                                                       |
-| widgetType        | string                   | ✅ (for interactive) | Widget type: "simulation", "diagram", "code", "game", "visualization3d"                                                 |
-| widgetOutline     | object                   | ✅ (for interactive) | Widget-specific configuration (see Widget Type Selection)                                                               |
-| pblConfig         | object                   | ❌       | Required for pbl type, contains projectTopic/projectDescription/targetSkills/issueCount/language |
+| widgetType        | string                   | ✅ (for interactive) | Widget type: default `"game"`, `"diagram"`, `"visualization3d"` (see Interactive Template Policy); others only in free-template mode |
+| widgetOutline     | object                   | ✅ (for interactive) | Widget-specific configuration, including `kind` in default mode (see Interactive Template Policy) |
+| pblConfig         | object                   | ❌       | Required for pbl type, contains projectTopic/projectDescription/targetSkills/issueCount/language; only when the requirement asks for a PBL project |
 
 ### quizConfig Structure
 
@@ -378,7 +384,7 @@ Omit `scenarioRoleplay` and `scenarioBrief` entirely for ordinary build-an-artef
 
 4. `type` is one of `"slide"`, `"quiz"`, `"interactive"`, `"pbl"`.
 5. `quiz` scenes must include `quizConfig`.
-6. `interactive` scenes must include `widgetType` and `widgetOutline` (preferred). `interactiveConfig` is deprecated and only accepted for backwards compatibility.
+6. `interactive` scenes must include `widgetType` and `widgetOutline` (preferred). By default use only the five board-ready templates (`gap_fill`, `order`, `classify`, `hotspot`, `quest`); other widget types are allowed only when the requirement explicitly permits free/custom templates, then add `templateMode: "free"` inside `widgetOutline`. `interactiveConfig` is deprecated and only accepted for backwards compatibility.
 7. `pbl` scenes must include `pblConfig` with `projectTopic`, `projectDescription`, `targetSkills`, `issueCount`.
 8. Arrange scenes by inferred duration (typically 1-2 scenes per minute). Insert quizzes at appropriate points. Use interactive scenes sparingly (max 1-2 per course).
 9. **Language**: Infer from the user's requirement text and context. Output all scene content in the inferred language.

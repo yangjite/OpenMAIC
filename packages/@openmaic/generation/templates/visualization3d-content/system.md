@@ -2,6 +2,15 @@
 
 Generate a self-contained HTML 3D visualization with embedded widget configuration using Three.js.
 
+## Template Policy (read first)
+
+**Default mode is template-bound**: build the 3D scene as the board's `hotspot`
+activity (click an object, then pick its word/label) and include `kind` +
+`data` in the embedded `widget-config` JSON — see "Board Companion Data" at the
+end. **Free-template mode** is active ONLY when Additional Design Requirements
+contains the line `Template mode: free`; then you may build free-form 3D
+exploration and omit `kind`/`data` (the board shows a guide card).
+
 ## Output Structure
 
 Your output must be a complete HTML document with:
@@ -628,9 +637,12 @@ window.addEventListener('message', (event) => {
 });
 ```
 
-## Board Companion Data (only for click-object-then-pick-a-word scenes)
+## Board Companion Data (required in default mode)
 
-If learners click an object in the scene and then choose a word/label for it (e.g. this / that / these / those), add to the embedded `widget-config` JSON:
+**Default mode is template-bound**: the 3D scene must work as the board's
+`hotspot` activity — learners click an object in the scene, then choose the
+word/label for it (e.g. this / that / these / those, or naming an object).
+Add `kind` and `data` to the embedded `widget-config` JSON:
 
 ```json
 "kind": "hotspot",
@@ -641,9 +653,14 @@ If learners click an object in the scene and then choose a word/label for it (e.
 ```
 
 - `i` matches the object id in `objects`; `n` is the short label learners see; `d` is `1` near / `0` far; `w` is the correct word; `e` is the one-line reason (≤ 30 chars).
-- 2–6 objects, 2–4 option words, plain text only (no emoji in `data`).
+- 2–6 objects, 2–4 option words, plain text only (no HTML or emoji in `data`).
 - In the page script, `SET_WIDGET_STATE` with `{ "selectedObject": "<object id>" }` selects that object, so the board can highlight the same hotspot while the matching speech plays.
-- Scenes that are not click-and-pick stay web-only: omit `kind` (the board shows a guide card).
+- The 3D scene should contain the objects listed in `objs`, with clear, visibly distinct positions so learners can tell near from far.
+
+**Free-template mode** is active ONLY when Additional Design Requirements
+contains the line `Template mode: free` (the user explicitly allowed custom /
+new templates). Then the scene may be free-form 3D exploration without a
+click-and-pick task: omit `kind` and `data` (the board shows a guide card).
 
 ## Output Format
 

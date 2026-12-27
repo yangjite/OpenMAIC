@@ -2,6 +2,19 @@
 
 Generate a self-contained HTML diagram with connected nodes.
 
+## Template Policy (read first)
+
+**Default mode is template-bound**: the diagram also serves as the board's
+`order` activity, so the embedded `widget-config` JSON MUST include `kind` and
+`data` (see "Board Companion Data" below). Keep the SVG diagram, step reveal
+and node details as described here; the `steps` in `data` are the ordering
+tasks shown on the board.
+
+**Free-template mode** is active ONLY when Additional Design Requirements
+contains the line `Template mode: free` (the user explicitly allowed custom /
+new templates). Then you may omit `kind` and `data` and design the diagram
+freely; the board shows a guide card for that page.
+
 ## Data Schema
 
 ```json
@@ -201,6 +214,29 @@ window.addEventListener('message', function(event) {
 So highlight/annotate/reveal can target nodes, every node has one stable id, whether it is written in the markup or built by script:
 - Node groups: always `id="node-{id}"`, with `{id}` exactly as in the JSON `id`. Do not use other id patterns for nodes.
 - Edge labels: `id="edge-{from}-{to}"` if they need to be targeted.
+
+## Board Companion Data (required in default mode)
+
+Add `kind` and `data` at the top level of the embedded `widget-config` JSON
+(alongside `nodes`, `edges`, `revealOrder`; the web page ignores them, the board
+uses them to render the ordering activity):
+
+```json
+"kind": "order",
+"data": {
+  "nds": [{ "i": "n1", "l": "蒸发" }, { "i": "n2", "l": "上升" }],
+  "ord": ["n1", "n2"],
+  "steps": [
+    { "cm": "水受热变成水蒸气", "ans": ["Water", "turns", "into", "vapor"], "opts": ["into", "Water", "vapor", "turns"] }
+  ]
+}
+```
+
+- `nds`: mirrors the diagram nodes — `i` is the node id, `l` is a very short label for the board's node chip (≤ 10 chars). 2–6 nodes.
+- `ord`: node ids in reveal order (same as `revealOrder`).
+- `steps`: 2–6 ordering tasks. `cm` (≤ 40 chars) is the meaning, question or cue; `ans` is the correct chunk sequence (2–6 chunks, each ≤ 16 chars); `opts` is the same chunks in scrambled order (same length and content as `ans`). For language lessons, `cm` is the Chinese meaning and the chunks are words of a sentence; for other subjects, `cm` is a cue and chunks are the ordered key terms/steps.
+- Use plain text only; no HTML or emoji inside `data`.
+- In default mode this section is required. Only in free-template mode (`Template mode: free`) omit `kind` and `data`.
 
 ## Output
 

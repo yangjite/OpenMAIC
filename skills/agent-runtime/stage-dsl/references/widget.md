@@ -101,6 +101,42 @@ corruption.
 - Expecting `detail:"text"` to surface hidden code tests or `solution` (use `grep_stage scope:"source"`).
 - Assuming write acceptance implies renderer validity (the historical runtime validator is permissive below `widgetConfig`).
 
+## Board companion data (`kind` + `data`)
+
+The classroom board renders an interactive page natively only for a fixed menu
+of activity kinds. The web page stays the source of truth; the board reads a
+structured copy of the activity. When the activity fits one of the kinds below,
+add two top-level keys to the embedded `<script type="application/json" id="widget-config">` JSON (and mirror them in `content.widgetConfig`):
+
+- `kind`: one of `gap_fill` · `order` · `classify` · `hotspot` · `quest`
+- `data`: the kind's payload, using the exact short keys below (they keep the board payload small)
+
+Web rendering ignores these keys. Keep the page's own script variables and
+`type` / `gameType` fields working as before — the board falls back to
+extracting them when `kind` is absent.
+
+| `kind` | Activity | `data` shape |
+| --- | --- | --- |
+| `gap_fill` | Tap a word card to fill one gap in a sentence (card / fill-in-the-blank) | `{ "steps": [{ "pre": "I", "suf": "a pupil.", "ans": "am", "why": "『我』配 am", "opts": ["am","is","are"] }] }` |
+| `classify` | Tap a card, then tap the box it belongs to (sorting) | `{ "boxes": [{ "l": "加 -s" }, { "l": "加 -es" }], "cards": [{ "w": "read", "b": 0, "res": "reads" }] }` |
+| `quest` | Pick one sentence per step to build a postcard / letter / story | `{ "steps": [{ "lb": "介绍自己", "opts": ["I am a student.", "I am 10 years old."] }] }` |
+| `order` | Order scrambled word chunks into a sentence; optional structure diagram | `{ "nds": [{ "i": "who", "l": "谁" }], "ord": ["who","verb","rest"], "steps": [{ "cm": "她可以唱歌", "ans": ["She","can","sing"], "opts": ["can","sing","She"] }] }` |
+| `hotspot` | Tap an object in a scene, then pick the word for it (2D stand-in for a 3D scene) | `{ "objs": [{ "i": "pencil", "n": "铅笔", "d": 1, "w": "this", "e": "离得近，一个，用 this" }], "opts": ["this","that","these","those"] }` |
+
+Field notes and limits (the board truncates or drops anything longer):
+
+- `gap_fill`: 2–8 steps; `opts` 2–4 items; `pre`/`suf` ≤ 48 chars; `ans` ≤ 16 chars; `why` ≤ 90 chars.
+- `classify`: 2–4 boxes; 2–10 cards; `b` is the 0-based box index; labels ≤ 14 chars; `res` ≤ 16 chars.
+- `quest`: 2–6 steps; 2–3 options per step, each ≤ 52 chars; `lb` ≤ 18 chars.
+- `order`: ≤ 6 nodes (`l` ≤ 10 chars); ≤ 6 steps, ≤ 6 chunks per step, chunk ≤ 16 chars; `cm` ≤ 40 chars.
+- `hotspot`: 2–6 objects; 2–4 option words; `d` is `1` near / `0` far; `e` ≤ 30 chars. When the teacher points at an object, use `widget_setState` with `{ "selectedObject": "<objs[].i>" }` so the board highlights that object during the matching speech.
+- Strings are plain text only — no HTML, no emoji in `kind` data (the board font has no emoji).
+
+If the activity does not fit any kind (physics/timing action games, free
+drag-and-drop, open-ended 3D exploration, code labs), do not force it: build
+the page normally without `kind`. The board shows a "open on maic.yangjt.com"
+guide card for those pages, and that is acceptable.
+
 ## Hard rules
 
 - Keep `scene.type`, `content.type`, `widgetType`, and `widgetConfig.type` consistent.

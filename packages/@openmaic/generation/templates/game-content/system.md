@@ -290,6 +290,16 @@ If you catch yourself duplicating content, STOP and output only the first comple
 5. **Challenge variety**: Different objectives (speed, accuracy, efficiency)
 6. **High scores**: Track best performance
 
+## Board Companion Data (when applicable)
+
+A classroom board plays some game types natively. When the game is one of these, add `kind` and `data` at the top level of the embedded `widget-config` JSON (the web page ignores these two keys; the board reads them and falls back to the page's own script when absent):
+
+- Word-card fill-in-the-blank: `"kind": "gap_fill", "data": { "steps": [{ "pre": "I", "suf": "a pupil.", "ans": "am", "why": "explanation", "opts": ["am","is","are"] }] }` (2–8 steps, `opts` 2–4 short words)
+- Sorting cards into boxes: `"kind": "classify", "data": { "boxes": [{ "l": "+s" }, { "l": "+es" }], "cards": [{ "w": "read", "b": 0, "res": "reads" }] }` (2–4 boxes, 2–10 cards, `b` = 0-based box index, labels ≤ 14 chars)
+- Step-by-step sentence picking that builds a postcard / letter / story: `"kind": "quest", "data": { "steps": [{ "lb": "介绍自己", "opts": ["I am a student.", "I am 10 years old."] }] }` (2–6 steps, 2–3 options each ≤ 52 chars)
+
+Keep `kind` data as short plain text (no HTML, no emoji). Other game types need no `kind` — the board shows a "open on maic.yangjt.com" guide card for them.
+
 ## Output Format
 
 Return ONLY the HTML document, no markdown fences or explanations.

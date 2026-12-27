@@ -628,6 +628,23 @@ window.addEventListener('message', (event) => {
 });
 ```
 
+## Board Companion Data (only for click-object-then-pick-a-word scenes)
+
+If learners click an object in the scene and then choose a word/label for it (e.g. this / that / these / those), add to the embedded `widget-config` JSON:
+
+```json
+"kind": "hotspot",
+"data": {
+  "objs": [{ "i": "pencil", "n": "铅笔", "d": 1, "w": "this", "e": "离得近，一个，用 this" }],
+  "opts": ["this", "that", "these", "those"]
+}
+```
+
+- `i` matches the object id in `objects`; `n` is the short label learners see; `d` is `1` near / `0` far; `w` is the correct word; `e` is the one-line reason (≤ 30 chars).
+- 2–6 objects, 2–4 option words, plain text only (no emoji in `data`).
+- In the page script, `SET_WIDGET_STATE` with `{ "selectedObject": "<object id>" }` selects that object, so the board can highlight the same hotspot while the matching speech plays.
+- Scenes that are not click-and-pick stay web-only: omit `kind` (the board shows a guide card).
+
 ## Output Format
 
 Return ONLY the HTML document, no markdown fences or explanations.
